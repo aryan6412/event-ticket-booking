@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from app.auth import router as auth_router
 from app.database import Base, engine
+from app.events import router as events_router
 
 
 @asynccontextmanager
@@ -14,6 +15,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="Event Ticket Booking API", lifespan=lifespan)
 app.include_router(auth_router)
+app.include_router(events_router)
 
 
 @app.get("/")

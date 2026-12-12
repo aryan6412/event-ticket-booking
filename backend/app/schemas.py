@@ -1,4 +1,14 @@
+from datetime import datetime, timezone
+from decimal import Decimal
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+
+def _strip_non_empty(value: str, field_name: str) -> str:
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError(f"{field_name} cannot be blank")
+    return stripped
 
 
 class UserRegisterRequest(BaseModel):
@@ -42,3 +52,60 @@ class UserLoginRequest(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class EventBase(BaseModel):
+    event_code: str = Field(min_length=1, max_length=50)
+    name: str = Field(min_length=1, max_length=200)
+    venue: str = Field(min_length=1, max_length=200)
+    category: str = Field(min_length=1, max_length=50)
+    starts_at: datetime
+    ticket_price: Decimal = Field(ge=0)
+    seats_available: int = Field(ge=0)
+
+    @field_validator("event_code")
+    @classmethod
+    def validate_event_code(cls, value: str) -> str:
+        return _strip_non_empty(value, "event_code")
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        return _strip_non_empty(value, "name")
+
+    @field_validator("venue")
+    @classmethod
+    def validate_venue(cls, value: str) -> str:
+        return _strip_non_empty(value, "venue")
+
+    @field_validator("category")
+    @classmethod
+    def validate_category(cls, value: str) -> str:
+        return _strip_non_empty(value, "category")
+
+    @field_validator("starts_at")
+    @classmethod
+    def normalize_starts_at_utc(cls, value: datetime) -> datetime:
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
+
+    @field_validator("ticket_price")
+    @classmethod
+    def validate_ticket_price(cls, value: Decimal) -> Decimal:
+        if not value.is_finite():
+            raise ValueError("ticket_price must be a finite decimal")
+        exponent = value.as_tuple().exponent
+        if isinstance(exponent, int) and exponent < -2:
+            raise ValueError("ticket_price must have at most 2 decimal places")
+        return value.quantize(Decimal("0.01"))
+
+
+class EventCreate(EventBase):
+    pass
+
+
+class EventResponse(EventBase):
+    id: int
+
+    model_config = ConfigDict(from_attributes=True)
