@@ -1,7 +1,23 @@
-const API_BASE = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(
-  /\/$/,
-  ""
-);
+export function resolveApiBase(env = import.meta.env) {
+  const raw = (env?.VITE_API_BASE_URL ?? env?.VITE_API_URL ?? "").trim();
+  const normalized = raw.replace(/\/+$/, "");
+
+  if (env?.PROD) {
+    if (
+      !normalized ||
+      normalized === "/api" ||
+      normalized.includes("127.0.0.1") ||
+      normalized.includes("localhost")
+    ) {
+      return "";
+    }
+    return normalized;
+  }
+
+  return normalized === "/api" ? "" : normalized || "http://127.0.0.1:8000";
+}
+
+const API_BASE = resolveApiBase();
 
 export const TOKEN_STORAGE_KEY = "stagepass_jwt";
 

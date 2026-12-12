@@ -2,6 +2,12 @@
 
 Full-stack Event Ticket Booking System built for the Incubyte TDD assessment using test-first development across backend and frontend.
 
+## Live demo
+
+Live demo: (link added after deployment)
+
+> Note: The hosted demo runs on Vercel with an ephemeral SQLite database in `/tmp` seeded on cold start; demo registrations, events, and bookings reset when the serverless instance sleeps.
+
 ## Features
 
 - **Authentication & Role Access:** User registration (always non-admin, bcrypt password hashing), JWT login with generic invalid-credential error, `/api/auth/me` profile endpoint, and strict server-side auth/admin dependencies (`401` / `403`).
@@ -34,7 +40,7 @@ event-ticket-booking/
 │   │   ├── lib/            # api.js, auth.jsx, booking.js, search.js, barcode.js, countdown.js, seats.js
 │   │   ├── components/     # Navbar, BottomNav, EventCard, BookingModal, CategoryArtwork, Barcode, SkylineFooter
 │   │   ├── pages/          # LoginPage, RegisterPage, EventsPage, MyBookingsPage, AdminPage
-│   │   └── __tests__/      # Vitest + Testing Library unit & component tests (6 files, 22 tests)
+│   │   └── __tests__/      # Vitest + Testing Library unit & component tests (7 files, 25 tests)
 │   ├── .env.example
 │   └── package.json
 ├── docs/screenshots/       # Verified UI screenshots
@@ -147,17 +153,17 @@ Run frontend tests and production build (`cd frontend`):
 npm test
 ```
 ```text
- Test Files  6 passed (6)
-      Tests  22 passed (22)
-   Start at  11:32:09
-   Duration  8.56s
+ Test Files  7 passed (7)
+      Tests  25 passed (25)
+   Start at  13:30:19
+   Duration  8.41s
 ```
 ```bash
 npm run build
 ```
 ```text
 ✓ 50 modules transformed.
-✓ built in 2.25s
+✓ built in 1.87s
 ```
 
 ## My AI Usage
