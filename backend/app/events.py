@@ -1,12 +1,28 @@
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.auth import require_admin
+from app.auth import get_current_user, require_admin
 from app.database import get_db
 from app.models import Event, User
 from app.schemas import EventCreate, EventResponse
 
 router = APIRouter(prefix="/api/events", tags=["events"])
+
+
+@router.get("", response_model=list[EventResponse])
+def list_upcoming_events(
+    _current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    now_utc = datetime.now(timezone.utc)
+    return (
+        db.query(Event)
+        .filter(Event.starts_at > now_utc)
+        .order_by(Event.starts_at.asc())
+        .all()
+    )
 
 
 @router.post(
