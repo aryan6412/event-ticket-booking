@@ -1,7 +1,8 @@
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 
 from app.auth import create_access_token, hash_password
-from app.models import User
+from app.models import Event, User
 
 
 def _create_user_with_token(db_session, email: str, is_admin: bool) -> str:
@@ -118,3 +119,52 @@ def test_create_event_validates_price_precision_and_non_negative_bounds(
         headers=headers,
     )
     assert neg_seats.status_code == 422
+
+
+def test_list_events_requires_auth(client):
+    res = client.get("/api/events")
+    assert res.status_code == 401
+
+
+def test_list_events_returns_upcoming_only_soonest_first(client, db_session):
+    now = datetime.now(timezone.utc)
+    past_event = Event(
+        event_code="EVT-PAST",
+        name="Past Show",
+        venue="Old Hall",
+        category="concert",
+        starts_at=now - timedelta(hours=2),
+        ticket_price=Decimal("20.00"),
+        seats_available=10,
+    )
+    later_event = Event(
+        event_code="EVT-LATER",
+        name="Later Conference",
+        venue="Convention Center",
+        category="conference",
+        starts_at=now + timedelta(days=15),
+        ticket_price=Decimal("150.00"),
+        seats_available=300,
+    )
+    sooner_event = Event(
+        event_code="EVT-SOONER",
+        name="Sooner Match",
+        venue="City Stadium",
+        category="sports",
+        starts_at=now + timedelta(days=2),
+        ticket_price=Decimal("40.00"),
+        seats_available=500,
+    )
+    db_session.add_all([past_event, later_event, sooner_event])
+    db_session.commit()
+
+    token = _create_user_with_token(
+        db_session, "viewer@example.com", is_admin=False
+    )
+    res = client.get(
+        "/api/events", headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert res.status_code == 200
+    codes = [item["event_code"] for item in res.json()]
+    assert codes == ["EVT-SOONER", "EVT-LATER"]
