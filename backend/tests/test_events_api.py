@@ -248,3 +248,45 @@ def test_update_event_unknown_id_returns_404(client, db_session):
         headers={"Authorization": f"Bearer {admin_token}"},
     )
     assert res.status_code == 404
+
+
+def test_delete_event_requires_admin(client, db_session):
+    no_auth = client.delete("/api/events/1")
+    assert no_auth.status_code == 401
+
+    user_token = _create_user_with_token(
+        db_session, "nonadmin-del@example.com", is_admin=False
+    )
+    non_admin = client.delete(
+        "/api/events/1",
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert non_admin.status_code == 403
+
+
+def test_delete_event_succeeds_for_admin(client, db_session):
+    admin_token = _create_user_with_token(
+        db_session, "admin-del@example.com", is_admin=True
+    )
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    created = client.post(
+        "/api/events", json=_sample_event_payload(), headers=headers
+    ).json()
+
+    res = client.delete(f"/api/events/{created['id']}", headers=headers)
+    assert res.status_code == 204
+
+    listed = client.get("/api/events", headers=headers).json()
+    assert listed == []
+
+
+def test_delete_event_unknown_id_returns_404(client, db_session):
+    admin_token = _create_user_with_token(
+        db_session, "admin-404-del@example.com", is_admin=True
+    )
+    res = client.delete(
+        "/api/events/999999",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert res.status_code == 404
+    assert res.json()["detail"] == "Event not found"
