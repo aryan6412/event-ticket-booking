@@ -4,7 +4,7 @@ from decimal import Decimal
 import pytest
 
 from app.auth import create_access_token, hash_password
-from app.models import Event, User
+from app.models import Booking, Event, User
 
 
 def _create_user_with_token(db_session, email: str, is_admin: bool) -> str:
@@ -365,3 +365,40 @@ def test_add_seats_unknown_event_returns_404(client, db_session):
         headers={"Authorization": f"Bearer {admin_token}"},
     )
     assert res.status_code == 404
+
+
+def test_delete_event_blocked_when_event_has_bookings(client, db_session):
+    admin_token = _create_user_with_token(
+        db_session, "admin-del-guard@example.com", is_admin=True
+    )
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    created = client.post(
+        "/api/events", json=_sample_event_payload(), headers=headers
+    ).json()
+
+    user = User(
+        name="Booker",
+        email="booker-guard@example.com",
+        hashed_password=hash_password("Pass12345!"),
+        is_admin=False,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    booking = Booking(
+        user_id=user.id,
+        event_id=created["id"],
+        tickets=1,
+        total_price=Decimal("75.50"),
+        status="confirmed",
+    )
+    db_session.add(booking)
+    db_session.commit()
+
+    res = client.delete(f"/api/events/{created['id']}", headers=headers)
+    assert res.status_code == 409
+    assert "booking" in res.json()["detail"].lower()
+
+    remaining = db_session.query(Event).filter(Event.id == created["id"]).first()
+    assert remaining is not None
