@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
+import pytest
+
 from app.auth import create_access_token, hash_password
 from app.models import Event, User
 
@@ -290,3 +292,76 @@ def test_delete_event_unknown_id_returns_404(client, db_session):
     )
     assert res.status_code == 404
     assert res.json()["detail"] == "Event not found"
+
+
+def test_add_seats_requires_admin(client, db_session):
+    no_auth = client.post("/api/events/1/add-seats", json={"seats": 10})
+    assert no_auth.status_code == 401
+
+    user_token = _create_user_with_token(
+        db_session, "nonadmin-seats@example.com", is_admin=False
+    )
+    non_admin = client.post(
+        "/api/events/1/add-seats",
+        json={"seats": 10},
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert non_admin.status_code == 403
+
+
+def test_add_seats_succeeds_for_admin_and_returns_updated_event(
+    client, db_session
+):
+    admin_token = _create_user_with_token(
+        db_session, "admin-seats@example.com", is_admin=True
+    )
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    created = client.post(
+        "/api/events",
+        json=_sample_event_payload(seats_available=25),
+        headers=headers,
+    ).json()
+
+    res = client.post(
+        f"/api/events/{created['id']}/add-seats",
+        json={"seats": 50},
+        headers=headers,
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["id"] == created["id"]
+    assert body["seats_available"] == 75
+
+
+@pytest.mark.parametrize("bad_seats", [0, -10, 2.5, "five", True])
+def test_add_seats_rejects_invalid_seat_counts(
+    client, db_session, bad_seats
+):
+    admin_token = _create_user_with_token(
+        db_session, "admin-bad-seats@example.com", is_admin=True
+    )
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    created = client.post(
+        "/api/events",
+        json=_sample_event_payload(seats_available=25),
+        headers=headers,
+    ).json()
+
+    res = client.post(
+        f"/api/events/{created['id']}/add-seats",
+        json={"seats": bad_seats},
+        headers=headers,
+    )
+    assert res.status_code == 422
+
+
+def test_add_seats_unknown_event_returns_404(client, db_session):
+    admin_token = _create_user_with_token(
+        db_session, "admin-404-seats@example.com", is_admin=True
+    )
+    res = client.post(
+        "/api/events/999999/add-seats",
+        json={"seats": 10},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert res.status_code == 404
