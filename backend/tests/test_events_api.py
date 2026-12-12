@@ -168,3 +168,83 @@ def test_list_events_returns_upcoming_only_soonest_first(client, db_session):
     assert res.status_code == 200
     codes = [item["event_code"] for item in res.json()]
     assert codes == ["EVT-SOONER", "EVT-LATER"]
+
+
+def test_update_event_requires_admin(client, db_session):
+    no_auth = client.put("/api/events/1", json=_sample_event_payload())
+    assert no_auth.status_code == 401
+
+    user_token = _create_user_with_token(
+        db_session, "nonadmin-upd@example.com", is_admin=False
+    )
+    non_admin = client.put(
+        "/api/events/1",
+        json=_sample_event_payload(),
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert non_admin.status_code == 403
+
+
+def test_update_event_succeeds_and_allows_same_event_code(client, db_session):
+    admin_token = _create_user_with_token(
+        db_session, "admin-upd@example.com", is_admin=True
+    )
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    created = client.post(
+        "/api/events", json=_sample_event_payload(), headers=headers
+    ).json()
+
+    updated_payload = _sample_event_payload(
+        name="Updated Symphony",
+        venue="Royal Arena",
+        ticket_price="99.95",
+        seats_available=80,
+    )
+    res = client.put(
+        f"/api/events/{created['id']}", json=updated_payload, headers=headers
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["id"] == created["id"]
+    assert body["event_code"] == "CONCERT-101"
+    assert body["name"] == "Updated Symphony"
+    assert body["venue"] == "Royal Arena"
+    assert body["ticket_price"] == "99.95"
+    assert body["seats_available"] == 80
+
+
+def test_update_event_rejects_duplicate_event_code(client, db_session):
+    admin_token = _create_user_with_token(
+        db_session, "admin-dup-upd@example.com", is_admin=True
+    )
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    first = client.post(
+        "/api/events",
+        json=_sample_event_payload(event_code="EVT-ONE"),
+        headers=headers,
+    ).json()
+    client.post(
+        "/api/events",
+        json=_sample_event_payload(event_code="EVT-TWO"),
+        headers=headers,
+    )
+
+    res = client.put(
+        f"/api/events/{first['id']}",
+        json=_sample_event_payload(event_code="EVT-TWO"),
+        headers=headers,
+    )
+    assert res.status_code == 409
+    assert "event code" in res.json()["detail"].lower()
+
+
+def test_update_event_unknown_id_returns_404(client, db_session):
+    admin_token = _create_user_with_token(
+        db_session, "admin-404-upd@example.com", is_admin=True
+    )
+    res = client.put(
+        "/api/events/999999",
+        json=_sample_event_payload(),
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert res.status_code == 404
