@@ -5,12 +5,13 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    ForeignKey,
     Integer,
     Numeric,
     String,
     TypeDecorator,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
@@ -74,3 +75,40 @@ class Event(Base):
         Numeric(10, 2), nullable=False
     )
     seats_available: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class Booking(Base):
+    __tablename__ = "bookings"
+    __table_args__ = (
+        CheckConstraint("tickets >= 1", name="ck_bookings_tickets_positive"),
+        CheckConstraint(
+            "total_price >= 0", name="ck_bookings_total_price_non_negative"
+        ),
+        CheckConstraint(
+            "status IN ('confirmed', 'cancelled')",
+            name="ck_bookings_status_valid",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    event_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("events.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    tickets: Mapped[int] = mapped_column(Integer, nullable=False)
+    total_price: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False
+    )
+    booked_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+    status: Mapped[str] = mapped_column(
+        String(20), default="confirmed", nullable=False
+    )
+
+    user: Mapped[User] = relationship("User")
+    event: Mapped[Event] = relationship("Event")
