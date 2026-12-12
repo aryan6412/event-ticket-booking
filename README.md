@@ -31,10 +31,10 @@ event-ticket-booking/
 │   └── tests/              # pytest suite using isolated per-test SQLite files
 ├── frontend/
 │   ├── src/
-│   │   ├── lib/            # api.js, auth.jsx, booking.js, search.js
-│   │   ├── components/     # Navbar.jsx, EventCard.jsx, BookingModal.jsx
+│   │   ├── lib/            # api.js, auth.jsx, booking.js, search.js, barcode.js, countdown.js, seats.js
+│   │   ├── components/     # Navbar, BottomNav, EventCard, BookingModal, CategoryArtwork, Barcode, SkylineFooter
 │   │   ├── pages/          # LoginPage, RegisterPage, EventsPage, MyBookingsPage, AdminPage
-│   │   └── __tests__/      # Vitest + Testing Library unit & component tests
+│   │   └── __tests__/      # Vitest + Testing Library unit & component tests (6 files, 22 tests)
 │   ├── .env.example
 │   └── package.json
 ├── docs/screenshots/       # Verified UI screenshots
@@ -139,7 +139,7 @@ Run backend tests (`cd backend`):
 pytest
 ```
 ```text
-78 passed, 1 warning in 27.45s
+78 passed, 1 warning in 31.08s
 ```
 
 Run frontend tests and production build (`cd frontend`):
@@ -147,17 +147,17 @@ Run frontend tests and production build (`cd frontend`):
 npm test
 ```
 ```text
- Test Files  3 passed (3)
-      Tests  13 passed (13)
-   Start at  10:42:35
-   Duration  4.13s
+ Test Files  6 passed (6)
+      Tests  22 passed (22)
+   Start at  11:32:09
+   Duration  8.56s
 ```
 ```bash
 npm run build
 ```
 ```text
-✓ 41 modules transformed.
-✓ built in 1.68s
+✓ 50 modules transformed.
+✓ built in 2.25s
 ```
 
 ## My AI Usage
