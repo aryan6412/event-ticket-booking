@@ -4,7 +4,7 @@ from decimal import Decimal
 import pytest
 
 from app.auth import create_access_token, hash_password
-from app.models import Event, User
+from app.models import Booking, Event, User
 
 
 def _create_user(db_session, email: str, is_admin: bool = False) -> tuple[User, dict]:
@@ -155,3 +155,62 @@ def test_book_exact_remaining_seats_then_next_booking_fails(
 
     db_session.refresh(event)
     assert event.seats_available == 0
+
+
+def test_my_bookings_requires_auth(client):
+    res = client.get("/api/bookings/me")
+    assert res.status_code == 401
+
+
+def test_my_bookings_returns_only_own_bookings_newest_first_with_event_details(
+    client, db_session
+):
+    alice, alice_headers = _create_user(db_session, "alice-me@example.com")
+    bob, _bob_headers = _create_user(db_session, "bob-me@example.com")
+    evt1 = _create_event(db_session, event_code="ME-EVT-1", price="30.00")
+    evt2 = _create_event(db_session, event_code="ME-EVT-2", price="60.00")
+
+    now = datetime.now(timezone.utc)
+    older_alice = Booking(
+        user_id=alice.id,
+        event_id=evt1.id,
+        tickets=1,
+        total_price=Decimal("30.00"),
+        booked_at=now - timedelta(hours=2),
+        status="confirmed",
+    )
+    newer_alice = Booking(
+        user_id=alice.id,
+        event_id=evt2.id,
+        tickets=2,
+        total_price=Decimal("120.00"),
+        booked_at=now - timedelta(minutes=5),
+        status="confirmed",
+    )
+    bob_booking = Booking(
+        user_id=bob.id,
+        event_id=evt1.id,
+        tickets=4,
+        total_price=Decimal("120.00"),
+        booked_at=now,
+        status="confirmed",
+    )
+    db_session.add_all([older_alice, newer_alice, bob_booking])
+    db_session.commit()
+
+    res = client.get("/api/bookings/me", headers=alice_headers)
+    assert res.status_code == 200
+    items = res.json()
+    assert len(items) == 2
+
+    # Newest first, never includes Bob's booking
+    assert [item["id"] for item in items] == [newer_alice.id, older_alice.id]
+    first = items[0]
+    assert first["tickets"] == 2
+    assert first["total_price"] == "120.00"
+    assert first["status"] == "confirmed"
+    assert "booked_at" in first
+    assert first["event"]["event_code"] == "ME-EVT-2"
+    assert first["event"]["name"] == "Bookable Concert"
+    assert first["event"]["venue"] == "Main Stage"
+    assert "starts_at" in first["event"]
