@@ -3,12 +3,16 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.auth import get_current_user
 from app.database import get_db
 from app.models import Booking, Event, User
-from app.schemas import BookingCreateRequest, BookingCreateResponse
+from app.schemas import (
+    BookingCreateRequest,
+    BookingCreateResponse,
+    BookingDetailResponse,
+)
 
 router = APIRouter(prefix="/api", tags=["bookings"])
 
@@ -73,4 +77,18 @@ def book_event(
     return BookingCreateResponse(
         booking=booking,
         remaining_seats=event.seats_available,
+    )
+
+
+@router.get("/bookings/me", response_model=list[BookingDetailResponse])
+def list_my_bookings(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return (
+        db.query(Booking)
+        .options(joinedload(Booking.event))
+        .filter(Booking.user_id == current_user.id)
+        .order_by(Booking.booked_at.desc(), Booking.id.desc())
+        .all()
     )

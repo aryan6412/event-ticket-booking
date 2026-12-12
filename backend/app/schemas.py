@@ -145,3 +145,17 @@ class BookingResponse(BaseModel):
 class BookingCreateResponse(BaseModel):
     booking: BookingResponse
     remaining_seats: int
+
+
+class BookingEventSummary(BaseModel):
+    id: int
+    event_code: str
+    name: str
+    venue: str
+    starts_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class BookingDetailResponse(BookingResponse):
+    event: BookingEventSummary
