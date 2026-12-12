@@ -82,3 +82,14 @@ def update_event(
     db.commit()
     db.refresh(event)
     return event
+
+
+@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_event(
+    event_id: int,
+    _admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    event = _get_event_or_404(db, event_id)
+    db.delete(event)
+    db.commit()
