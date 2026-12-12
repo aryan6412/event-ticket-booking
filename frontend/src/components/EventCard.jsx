@@ -1,13 +1,9 @@
 import { formatMoney } from "../lib/booking";
+import { getSeatStatus } from "../lib/seats";
+import Barcode from "./Barcode";
+import CategoryArtwork from "./CategoryArtwork";
 
-const CATEGORY_STYLES = {
-  concert: "bg-[#F9E7DF] text-[#9A3B1B]",
-  conference: "bg-[#E6EEF6] text-[#1E4B7A]",
-  sports: "bg-[#E5F2EA] text-[#1D5E3A]",
-  theatre: "bg-[#F2EAF6] text-[#5B2E7A]",
-};
-
-function formatStubDate(isoString) {
+function formatStubParts(isoString) {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) {
     return { day: "--", month: "---", time: "--:--" };
@@ -28,11 +24,8 @@ export default function EventCard({ event, onBook }) {
   const startsMs = new Date(event.starts_at).getTime();
   const isStarted = !Number.isNaN(startsMs) && startsMs <= Date.now();
   const isSoldOut = event.seats_available <= 0;
-  const isLowSeats = event.seats_available > 0 && event.seats_available <= 10;
-  const stub = formatStubDate(event.starts_at);
-  const categoryKey = String(event.category || "").toLowerCase();
-  const categoryStyle =
-    CATEGORY_STYLES[categoryKey] || "bg-[#EFE9DF] text-[#3E3830]";
+  const stub = formatStubParts(event.starts_at);
+  const seatStatus = getSeatStatus(event.seats_available);
 
   let buttonLabel = "Book";
   let disabledReason = "";
@@ -45,112 +38,93 @@ export default function EventCard({ event, onBook }) {
   }
   const isDisabled = isStarted || isSoldOut;
 
-  const seatFillPercent = Math.min(
-    100,
-    Math.max(0, Math.round((event.seats_available / 100) * 100))
-  );
-
   return (
-    <article className="relative flex flex-col sm:flex-row bg-white border border-[#E5DED3] rounded-2xl overflow-hidden transition-colors hover:border-[#D4C7B4]">
-      {/* Left Ticket Stub Date Block */}
-      <div className="relative sm:w-32 shrink-0 bg-[#F5EFE5] px-4 py-4 sm:py-5 flex sm:flex-col items-center justify-between sm:justify-center gap-2 border-b sm:border-b-0 sm:border-r border-dashed border-[#CFC2AE]">
-        <div className="flex sm:flex-col items-baseline sm:items-center gap-2 sm:gap-0.5">
-          <span className="font-display text-3xl font-extrabold leading-none tracking-tight text-[#1C1A17]">
-            {stub.day}
-          </span>
-          <span className="text-xs font-bold tracking-widest text-[#8C4328]">
-            {stub.month}
+    <article className="ticket-card flex flex-col bg-white border border-[#d9ece4] rounded-[18px] overflow-hidden">
+      {/* Category Artwork Header */}
+      <CategoryArtwork category={event.category} className="h-[156px] shrink-0">
+        <div className="p-3.5 h-full flex items-start justify-between">
+          <div className="bg-white rounded-xl px-3 py-1.5 text-center shadow-sm min-w-[54px]">
+            <span className="block text-xl font-extrabold leading-none text-[#0d2622]">
+              {stub.day}
+            </span>
+            <span className="block text-[10px] font-extrabold tracking-widest text-[#e8502f] mt-0.5">
+              {stub.month}
+            </span>
+          </div>
+
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold capitalize text-white bg-white/18 backdrop-blur-md border border-white/25">
+            {event.category}
           </span>
         </div>
-        <span className="font-mono-num text-xs font-medium text-[#524B42] sm:mt-2">
-          {stub.time}
-        </span>
 
-        {/* Decorative perforation notches on desktop */}
-        <span
-          aria-hidden="true"
-          className="hidden sm:block absolute -top-2.5 -right-2.5 w-5 h-5 rounded-full bg-[#FAF6EF] border border-[#E5DED3]"
-        />
-        <span
-          aria-hidden="true"
-          className="hidden sm:block absolute -bottom-2.5 -right-2.5 w-5 h-5 rounded-full bg-[#FAF6EF] border border-[#E5DED3]"
-        />
-      </div>
+        {isSoldOut && (
+          <div className="absolute inset-0 bg-[#042f2e]/70 flex items-center justify-center z-20">
+            <span className="px-4 py-1.5 rounded-full bg-white/95 text-[#0d2622] text-xs font-extrabold uppercase tracking-widest shadow-sm">
+              Sold out
+            </span>
+          </div>
+        )}
+      </CategoryArtwork>
 
       {/* Main Ticket Body */}
-      <div className="flex-1 p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0">
+      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3.5">
         <div>
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <span
-              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${categoryStyle}`}
-            >
-              {event.category}
-            </span>
-            <span className="font-mono-num text-xs text-[#6B6257]">
-              {event.event_code}
-            </span>
-          </div>
-
-          <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#1C1A17] break-words">
+          <p className="font-mono-num text-[11px] font-bold tracking-[0.14em] uppercase text-[#5f7a73]">
+            {event.event_code}
+          </p>
+          <h2 className="text-[20px] font-extrabold leading-snug tracking-tight text-[#0d2622] mt-1 break-words">
             {event.name}
           </h2>
-          <p className="text-sm text-[#524B42] mt-1">{event.venue}</p>
+          <p className="text-sm text-[#33524c] mt-1">
+            {event.venue} · {stub.time}
+          </p>
         </div>
 
-        <div className="space-y-3">
-          {/* Seats-left bar */}
-          <div>
-            <div className="flex items-center justify-between text-xs mb-1">
-              <span
-                className={
-                  isLowSeats
-                    ? "font-semibold text-[#B24C27]"
-                    : "font-medium text-[#524B42]"
-                }
-              >
-                {isLowSeats
-                  ? `Only ${event.seats_available} left`
-                  : `${event.seats_available} seats left`}
-              </span>
-            </div>
-            <div className="h-1.5 w-full rounded-full bg-[#EFE9DF] overflow-hidden">
-              <div
-                className={`h-full rounded-full ${
-                  isSoldOut
-                    ? "bg-[#CFC2AE]"
-                    : isLowSeats
-                      ? "bg-[#C85A32]"
-                      : "bg-[#3C6E58]"
-                }`}
-                style={{ width: `${isSoldOut ? 0 : Math.max(8, seatFillPercent)}%` }}
-              />
-            </div>
+        {/* Seats Bar */}
+        <div>
+          <div className="flex items-center justify-between text-xs mb-1.5">
+            <span className={`font-semibold ${seatStatus.textClass}`}>
+              {seatStatus.label}
+            </span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-[#e7f3ee] overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all ${seatStatus.barClass}`}
+              style={{ width: `${seatStatus.percent}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Perforated Divider + Stub Row */}
+      <div className="ticket-perforation-x px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 bg-[#fafdfb]">
+        <div className="min-w-0 overflow-hidden">
+          <Barcode eventCode={event.event_code} height={26} />
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="text-right">
+            <span className="block text-[10px] uppercase tracking-wider font-semibold text-[#5f7a73]">
+              Ticket
+            </span>
+            <span className="font-mono-num text-lg font-extrabold text-[#0d2622]">
+              ₹{formatMoney(event.ticket_price)}
+            </span>
           </div>
 
-          <div className="flex items-center justify-between gap-3 pt-1">
-            <div>
-              <span className="block text-[11px] uppercase tracking-wider text-[#6B6257] font-medium">
-                Ticket
-              </span>
-              <span className="font-mono-num text-xl font-bold text-[#1C1A17]">
-                ₹{formatMoney(event.ticket_price)}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              disabled={isDisabled}
-              title={disabledReason || undefined}
-              onClick={() => onBook(event)}
-              className={`min-h-[44px] px-5 rounded-xl text-sm font-semibold transition-colors ${
-                isDisabled
-                  ? "bg-[#E5DED3] text-[#4B443B] cursor-not-allowed"
-                  : "bg-[#C85A32] hover:bg-[#B24C27] text-white cursor-pointer"
-              }`}
-            >
-              {buttonLabel}
-            </button>
-          </div>
+          <button
+            type="button"
+            disabled={isDisabled}
+            title={disabledReason || undefined}
+            onClick={() => onBook(event)}
+            className={`min-h-[44px] px-5 rounded-xl text-sm font-bold transition-colors ${
+              isDisabled
+                ? "bg-[#e7f3ee] text-[#33524c] cursor-not-allowed"
+                : "bg-[#ff6b4a] hover:bg-[#e8502f] text-white cursor-pointer shadow-xs"
+            }`}
+          >
+            {buttonLabel}
+          </button>
         </div>
       </div>
     </article>
