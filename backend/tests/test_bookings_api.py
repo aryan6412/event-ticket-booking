@@ -214,3 +214,112 @@ def test_my_bookings_returns_only_own_bookings_newest_first_with_event_details(
     assert first["event"]["name"] == "Bookable Concert"
     assert first["event"]["venue"] == "Main Stage"
     assert "starts_at" in first["event"]
+
+
+def test_cancel_booking_requires_auth(client):
+    res = client.post("/api/bookings/1/cancel")
+    assert res.status_code == 401
+
+
+def test_cancel_booking_owner_success_returns_seats_atomically(
+    client, db_session
+):
+    _user, headers = _create_user(db_session, "cancel-owner@example.com")
+    event = _create_event(db_session, event_code="CAN-OK", seats=10)
+
+    booked = client.post(
+        f"/api/events/{event.id}/book",
+        json={"tickets": 4},
+        headers=headers,
+    )
+    assert booked.status_code == 201
+    booking_id = booked.json()["booking"]["id"]
+    db_session.refresh(event)
+    assert event.seats_available == 6
+
+    cancel_res = client.post(
+        f"/api/bookings/{booking_id}/cancel", headers=headers
+    )
+    assert cancel_res.status_code == 200
+    body = cancel_res.json()
+    assert body["id"] == booking_id
+    assert body["status"] == "cancelled"
+
+    db_session.refresh(event)
+    assert event.seats_available == 10
+
+
+def test_cancel_booking_blocks_non_owner_leaves_seats_unchanged(
+    client, db_session
+):
+    _alice, alice_headers = _create_user(db_session, "alice-can@example.com")
+    _bob, bob_headers = _create_user(db_session, "bob-can@example.com")
+    event = _create_event(db_session, event_code="CAN-OWN", seats=10)
+
+    booking_id = client.post(
+        f"/api/events/{event.id}/book",
+        json={"tickets": 3},
+        headers=alice_headers,
+    ).json()["booking"]["id"]
+
+    res = client.post(f"/api/bookings/{booking_id}/cancel", headers=bob_headers)
+    assert res.status_code == 403
+
+    db_session.refresh(event)
+    assert event.seats_available == 7
+
+
+def test_cancel_booking_blocks_after_event_starts_leaves_seats_unchanged(
+    client, db_session
+):
+    user, headers = _create_user(db_session, "late-can@example.com")
+    started_event = _create_event(
+        db_session, event_code="CAN-STARTED", seats=8, days_offset=-1
+    )
+    booking = Booking(
+        user_id=user.id,
+        event_id=started_event.id,
+        tickets=2,
+        total_price=Decimal("99.00"),
+        status="confirmed",
+    )
+    db_session.add(booking)
+    db_session.commit()
+    db_session.refresh(booking)
+
+    res = client.post(f"/api/bookings/{booking.id}/cancel", headers=headers)
+    assert res.status_code == 400
+
+    db_session.refresh(started_event)
+    assert started_event.seats_available == 8
+
+
+def test_cancel_booking_double_cancel_blocked_seats_returned_once(
+    client, db_session
+):
+    _user, headers = _create_user(db_session, "double-can@example.com")
+    event = _create_event(db_session, event_code="CAN-DBL", seats=10)
+
+    booking_id = client.post(
+        f"/api/events/{event.id}/book",
+        json={"tickets": 3},
+        headers=headers,
+    ).json()["booking"]["id"]
+
+    first = client.post(f"/api/bookings/{booking_id}/cancel", headers=headers)
+    assert first.status_code == 200
+    db_session.refresh(event)
+    assert event.seats_available == 10
+
+    second = client.post(f"/api/bookings/{booking_id}/cancel", headers=headers)
+    assert second.status_code == 409
+    assert "already cancelled" in second.json()["detail"].lower()
+
+    db_session.refresh(event)
+    assert event.seats_available == 10
+
+
+def test_cancel_unknown_booking_returns_404(client, db_session):
+    _user, headers = _create_user(db_session, "unk-can@example.com")
+    res = client.post("/api/bookings/999999/cancel", headers=headers)
+    assert res.status_code == 404
