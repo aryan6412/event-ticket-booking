@@ -109,5 +109,6 @@ describe("BookingModal", () => {
       },
       remaining_seats: 2,
     });
+    expect(await screen.findByText("Booking confirmed")).toBeInTheDocument();
   });
 });
