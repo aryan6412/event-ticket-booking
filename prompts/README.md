@@ -1,14 +1,14 @@
 # Prompts & AI Collaboration Log
 
-This directory stores the unedited prompt and conversation transcripts for this project.
+Index of unedited AI session transcripts for the Incubyte Event Ticket Booking assessment.
 
-## Roles
+## Roles & Files
 
-- **Tonny (Muse by Meta):** Plans architecture, selects stack, defines TDD sequence, and reviews phase outputs.
-- **CA (Antigravity):** Writes code and tests from dispatch prompts following strict TDD.
-- **Aryan Patel:** Directs both assistants, verifies deliverables, and makes all decisions.
+- **Tonny (Muse by Meta)** — Architecture planning, stack selection, TDD sequencing, and phase reviews.
+  - `prompts/tonny/01-main-chat-incubyte.md` — Main planning and review session *(added directly by Aryan Patel; exported 2026-12-12)*.
+  - `prompts/tonny/02-incubyte-side-chat.md` — Side planning and design review session *(added directly by Aryan Patel; exported 2026-12-12)*.
+- **CA (Antigravity)** — Code and test implementation, browser verification, and documentation from dispatch prompts.
+  - `prompts/ca-antigravity/antigravity-transcript.jsonl` — Complete unedited Antigravity JSONL export (`transcript_full.jsonl`, exported 2026-12-12), with only credentials, local OS username, and local filesystem paths visibly marked `[redacted: ...]`.
+- **Aryan Patel** — Directed both assistants, reviewed code and UI deliverables, made product decisions, and verified runs.
 
-## Files
-
-- `ca-antigravity/antigravity-transcript.jsonl` — Complete unedited Antigravity session export (`transcript_full.jsonl`), with only credentials, local OS username, and local filesystem paths visibly redacted (`[redacted: credential]`, `[redacted: local user]`, `[redacted: local path]`, `[redacted: repo path]`).
-- `tonny/` — Reserved for Tonny (Muse) planning and review transcripts *(to be added directly by Aryan Patel before submission: e.g. `phase-1-plan.md`, `phase-2-plan.md`, `phase-3-plan.md`, `phase-4-final.md`)*.
+> **Note:** Each transcript export necessarily ends just before the final export/commit turn itself.
