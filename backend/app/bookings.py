@@ -12,6 +12,7 @@ from app.schemas import (
     BookingCreateRequest,
     BookingCreateResponse,
     BookingDetailResponse,
+    BookingResponse,
 )
 
 router = APIRouter(prefix="/api", tags=["bookings"])
@@ -92,3 +93,67 @@ def list_my_bookings(
         .order_by(Booking.booked_at.desc(), Booking.id.desc())
         .all()
     )
+
+
+@router.post("/bookings/{booking_id}/cancel", response_model=BookingResponse)
+def cancel_booking(
+    booking_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    booking = (
+        db.query(Booking)
+        .options(joinedload(Booking.event))
+        .filter(Booking.id == booking_id)
+        .first()
+    )
+    if booking is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Booking not found",
+        )
+    if booking.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not allowed to cancel this booking",
+        )
+
+    now_utc = datetime.now(timezone.utc)
+    if booking.event.starts_at <= now_utc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot cancel a booking after the event has started",
+        )
+
+    # Conditional update prevents double-cancellation from returning seats twice.
+    cancel_result = db.execute(
+        update(Booking)
+        .where(
+            Booking.id == booking_id,
+            Booking.user_id == current_user.id,
+            Booking.status == "confirmed",
+        )
+        .values(status="cancelled")
+    )
+    if cancel_result.rowcount == 0:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Booking is already cancelled",
+        )
+
+    seat_result = db.execute(
+        update(Event)
+        .where(Event.id == booking.event_id, Event.starts_at > now_utc)
+        .values(seats_available=Event.seats_available + booking.tickets)
+    )
+    if seat_result.rowcount == 0:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot cancel a booking after the event has started",
+        )
+
+    db.commit()
+    db.expire_all()
+    return db.query(Booking).filter(Booking.id == booking_id).one()
