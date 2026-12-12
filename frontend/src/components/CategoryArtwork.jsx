@@ -44,7 +44,9 @@ export default function CategoryArtwork({
     glyphSize === "hero"
       ? "text-7xl sm:text-8xl"
       : glyphSize === "thumb"
-        ? "text-2xl"
+        ? config.glyph.length > 2
+          ? "text-[11px] tracking-tight"
+          : "text-lg"
         : config.glyphClass;
 
   return (
