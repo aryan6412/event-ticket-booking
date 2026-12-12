@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, require_admin
 from app.database import get_db
-from app.models import Event, User
+from app.models import Booking, Event, User
 from app.schemas import AddSeatsRequest, EventCreate, EventResponse, EventUpdate
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -179,6 +179,15 @@ def delete_event(
     db: Session = Depends(get_db),
 ):
     event = _get_event_or_404(db, event_id)
+    has_bookings = (
+        db.query(Booking.id).filter(Booking.event_id == event_id).first()
+        is not None
+    )
+    if has_bookings:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot delete event with existing bookings",
+        )
     db.delete(event)
     db.commit()
 
