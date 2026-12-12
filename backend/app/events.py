@@ -2,13 +2,13 @@ from datetime import date, datetime, time, timezone
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, or_
+from sqlalchemy import func, or_, update
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, require_admin
 from app.database import get_db
 from app.models import Event, User
-from app.schemas import EventCreate, EventResponse, EventUpdate
+from app.schemas import AddSeatsRequest, EventCreate, EventResponse, EventUpdate
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -181,3 +181,26 @@ def delete_event(
     event = _get_event_or_404(db, event_id)
     db.delete(event)
     db.commit()
+
+
+@router.post("/{event_id}/add-seats", response_model=EventResponse)
+def add_seats(
+    event_id: int,
+    payload: AddSeatsRequest,
+    _admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    result = db.execute(
+        update(Event)
+        .where(Event.id == event_id)
+        .values(seats_available=Event.seats_available + payload.seats)
+    )
+    if result.rowcount == 0:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found",
+        )
+    db.commit()
+    db.expire_all()
+    return _get_event_or_404(db, event_id)

@@ -126,6 +126,10 @@ class BookingCreateRequest(BaseModel):
     tickets: StrictInt = Field(ge=1)
 
 
+class AddSeatsRequest(BaseModel):
+    seats: StrictInt = Field(ge=1)
+
+
 class BookingResponse(BaseModel):
     id: int
     user_id: int
