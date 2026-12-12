@@ -1,21 +1,330 @@
 @import "tailwindcss";
 
+:root {
+  --ink: #0d2622;
+  --ink-2: #33524c;
+  --muted: #5f7a73;
+  --bg: #f3faf7;
+  --card: #ffffff;
+  --line: #d9ece4;
+  --teal: #0f766e;
+  --teal-dark: #115e59;
+  --teal-deep: #042f2e;
+  --teal-soft: #dcf2ec;
+  --coral: #ff6b4a;
+  --coral-dark: #e8502f;
+  --coral-soft: #ffe9e2;
+  --green: #1e7d4f;
+  --amber: #b7791f;
+  --red: #b3261e;
+  --shadow-ticket: 0 1px 2px rgba(6, 60, 52, 0.05),
+    0 10px 30px -12px rgba(6, 60, 52, 0.2);
+  --shadow-ticket-hover: 0 2px 4px rgba(6, 60, 52, 0.06),
+    0 24px 46px -16px rgba(6, 60, 52, 0.3);
+}
+
 @layer base {
   body {
-    font-family: "Inter", system-ui, -apple-system, sans-serif;
-    background-color: #faf6ef;
-    color: #1c1a17;
-  }
-
-  h1,
-  h2,
-  h3,
-  .font-display {
-    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+    font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Arial,
+      sans-serif;
+    color: var(--ink);
+    background: radial-gradient(
+        1100px 500px at 88% -10%,
+        #d9f2e7,
+        transparent 60%
+      ),
+      radial-gradient(900px 480px at -10% 0%, #ffe4d9, transparent 55%),
+      var(--bg);
+    min-height: 100vh;
   }
 
   .font-mono-num {
-    font-family: "JetBrains Mono", ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
+  }
+}
+
+/* Ticket shadows & lift */
+.ticket-card {
+  box-shadow: var(--shadow-ticket);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ticket-card:hover {
+  transform: translateY(-4px) rotate(-0.3deg);
+  box-shadow: var(--shadow-ticket-hover);
+}
+
+/* Perforation with punched notches */
+.ticket-perforation-x {
+  position: relative;
+  border-top: 2px dashed var(--line);
+}
+
+.ticket-perforation-x::before,
+.ticket-perforation-x::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background-color: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.ticket-perforation-x::before {
+  left: -10px;
+}
+
+.ticket-perforation-x::after {
+  right: -10px;
+}
+
+.ticket-perforation-y {
+  position: relative;
+}
+
+@media (min-width: 768px) {
+  .ticket-perforation-y {
+    border-left: 2px dashed var(--line);
+  }
+  .ticket-perforation-y::before,
+  .ticket-perforation-y::after {
+    content: "";
+    position: absolute;
+    left: -10px;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background-color: var(--bg);
+    border: 1px solid var(--line);
+  }
+  .ticket-perforation-y::before {
+    top: -10px;
+  }
+  .ticket-perforation-y::after {
+    bottom: -10px;
+  }
+}
+
+/* Category artwork surfaces */
+.art-concert {
+  background: radial-gradient(
+      420px 200px at 88% -20%,
+      rgba(255, 107, 74, 0.75),
+      transparent 65%
+    ),
+    linear-gradient(135deg, #042f2e, #0f766e 58%, #14b8a6 115%);
+}
+
+.art-conference {
+  background: radial-gradient(
+      380px 200px at 90% -20%,
+      rgba(251, 191, 36, 0.65),
+      transparent 65%
+    ),
+    linear-gradient(135deg, #7c2d12, #ea580c 58%, #f59e0b 115%);
+}
+
+.art-conference-overlay {
+  background-image: linear-gradient(
+      rgba(255, 255, 255, 0.08) 1px,
+      transparent 1px
+    ),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 34px 34px;
+}
+
+.art-sports {
+  background: radial-gradient(
+      420px 220px at 85% -20%,
+      rgba(250, 204, 21, 0.5),
+      transparent 60%
+    ),
+    linear-gradient(135deg, #052e16, #15803d 58%, #22c55e 115%);
+}
+
+.art-sports-overlay {
+  background-image: repeating-linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.08) 0,
+    rgba(255, 255, 255, 0.08) 14px,
+    transparent 14px,
+    transparent 34px
+  );
+}
+
+.art-theatre {
+  background: radial-gradient(
+      420px 220px at 50% -30%,
+      rgba(56, 189, 248, 0.55),
+      transparent 65%
+    ),
+    linear-gradient(135deg, #082f49, #0369a1 58%, #38bdf8 120%);
+}
+
+.art-theatre-overlay {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.08) 0,
+    rgba(255, 255, 255, 0.08) 18px,
+    rgba(0, 0, 0, 0.14) 18px,
+    rgba(0, 0, 0, 0.14) 36px
+  );
+}
+
+.art-veil {
+  background: linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, 0.26));
+}
+
+/* Stage light beams */
+.stage-beam {
+  position: absolute;
+  top: -20%;
+  width: 48%;
+  height: 150%;
+  pointer-events: none;
+  clip-path: polygon(36% 0%, 64% 0%, 100% 100%, 0% 100%);
+  filter: blur(18px);
+  transform-origin: 50% 0%;
+}
+
+.stage-beam-a {
+  left: 4%;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.24),
+    rgba(255, 107, 74, 0.05) 75%,
+    transparent
+  );
+  animation: beam-sway-a 7s ease-in-out infinite alternate;
+}
+
+.stage-beam-b {
+  right: 6%;
+  background: linear-gradient(
+    180deg,
+    rgba(20, 184, 166, 0.26),
+    rgba(255, 255, 255, 0.04) 75%,
+    transparent
+  );
+  animation: beam-sway-b 9s ease-in-out infinite alternate;
+}
+
+@keyframes beam-sway-a {
+  0% {
+    transform: rotate(-13deg);
+  }
+  100% {
+    transform: rotate(13deg);
+  }
+}
+
+@keyframes beam-sway-b {
+  0% {
+    transform: rotate(13deg);
+  }
+  100% {
+    transform: rotate(-13deg);
+  }
+}
+
+/* Seats bar classes */
+.seat-bar-teal {
+  background: linear-gradient(90deg, var(--teal), #14b8a6);
+}
+
+.seat-bar-amber {
+  background: var(--amber);
+}
+
+.seat-bar-red {
+  background: var(--red);
+}
+
+.seat-bar-empty {
+  background: #9ca3af;
+}
+
+/* BOOKED stamp slam */
+.booked-stamp {
+  display: inline-block;
+  border: 3px solid var(--teal);
+  color: var(--teal);
+  padding: 6px 16px;
+  border-radius: 10px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  background: rgba(220, 242, 236, 0.72);
+  transform: rotate(-14deg) scale(1);
+  animation: stamp-slam 0.45s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+@keyframes stamp-slam {
+  0% {
+    opacity: 0;
+    transform: rotate(-14deg) scale(2.4);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-14deg) scale(1);
+  }
+}
+
+/* Confetti burst */
+.confetti-piece {
+  position: absolute;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  pointer-events: none;
+  animation: confetti-fall 1.2s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx, 40px), var(--ty, -80px)) rotate(320deg)
+      scale(0.6);
+  }
+}
+
+/* Skeleton shimmer */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #e7f3ee 25%, #f3faf7 50%, #e7f3ee 75%);
+  background-size: 200% 100%;
+  animation: shimmer-sweep 1.4s infinite linear;
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-beam-a,
+  .stage-beam-b,
+  .confetti-piece,
+  .booked-stamp,
+  .skeleton-shimmer {
+    animation: none !important;
+  }
+  .ticket-card:hover {
+    transform: none;
   }
 }
