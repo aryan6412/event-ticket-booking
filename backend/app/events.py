@@ -6,9 +6,32 @@ from sqlalchemy.orm import Session
 from app.auth import get_current_user, require_admin
 from app.database import get_db
 from app.models import Event, User
-from app.schemas import EventCreate, EventResponse
+from app.schemas import EventCreate, EventResponse, EventUpdate
 
 router = APIRouter(prefix="/api/events", tags=["events"])
+
+
+def _ensure_unique_event_code(
+    db: Session, event_code: str, exclude_id: int | None = None
+) -> None:
+    query = db.query(Event).filter(Event.event_code == event_code)
+    if exclude_id is not None:
+        query = query.filter(Event.id != exclude_id)
+    if query.first() is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Event code '{event_code}' already exists",
+        )
+
+
+def _get_event_or_404(db: Session, event_id: int) -> Event:
+    event = db.query(Event).filter(Event.id == event_id).first()
+    if event is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found",
+        )
+    return event
 
 
 @router.get("", response_model=list[EventResponse])
@@ -35,17 +58,27 @@ def create_event(
     _admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    existing = (
-        db.query(Event).filter(Event.event_code == payload.event_code).first()
-    )
-    if existing is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"Event code '{payload.event_code}' already exists",
-        )
-
+    _ensure_unique_event_code(db, payload.event_code)
     event = Event(**payload.model_dump())
     db.add(event)
+    db.commit()
+    db.refresh(event)
+    return event
+
+
+@router.put("/{event_id}", response_model=EventResponse)
+def update_event(
+    event_id: int,
+    payload: EventUpdate,
+    _admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    event = _get_event_or_404(db, event_id)
+    _ensure_unique_event_code(db, payload.event_code, exclude_id=event_id)
+
+    for field, value in payload.model_dump().items():
+        setattr(event, field, value)
+
     db.commit()
     db.refresh(event)
     return event

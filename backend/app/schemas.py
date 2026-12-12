@@ -105,6 +105,10 @@ class EventCreate(EventBase):
     pass
 
 
+class EventUpdate(EventBase):
+    pass
+
+
 class EventResponse(EventBase):
     id: int
 
