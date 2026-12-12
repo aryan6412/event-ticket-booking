@@ -1,3 +1,15 @@
+import Logo from "./Logo";
+
+function getInitials(name) {
+  const parts = String(name || "SP")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return "SP";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export default function Navbar({ user, currentPath, onNavigate, onLogout }) {
   const navItems = [
     { path: "/events", label: "Events" },
@@ -8,18 +20,21 @@ export default function Navbar({ user, currentPath, onNavigate, onLogout }) {
   }
 
   return (
-    <header className="bg-white border-b border-[#E5DED3]">
-      <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-4 sm:gap-6">
+    <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#d9ece4]">
+      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-6">
           <button
             type="button"
             onClick={() => onNavigate("/events")}
-            className="font-display text-lg font-extrabold tracking-tight text-[#1C1A17] cursor-pointer"
+            className="cursor-pointer rounded-lg"
           >
-            Stage<span className="text-[#C85A32]">Pass</span>
+            <Logo />
           </button>
 
-          <nav aria-label="Primary" className="flex items-center gap-1 sm:gap-2">
+          <nav
+            aria-label="Primary"
+            className="hidden md:flex items-center gap-1.5"
+          >
             {navItems.map((item) => {
               const active = currentPath === item.path;
               return (
@@ -27,10 +42,10 @@ export default function Navbar({ user, currentPath, onNavigate, onLogout }) {
                   key={item.path}
                   type="button"
                   onClick={() => onNavigate(item.path)}
-                  className={`min-h-[40px] px-3 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                  className={`min-h-[40px] px-3.5 rounded-full text-sm font-semibold transition-colors cursor-pointer ${
                     active
-                      ? "bg-[#F9E7DF] text-[#9A3B1B]"
-                      : "text-[#524B42] hover:bg-[#FAF6EF] hover:text-[#1C1A17]"
+                      ? "bg-[#ffe9e2] text-[#e8502f]"
+                      : "text-[#33524c] hover:bg-[#f3faf7] hover:text-[#0d2622]"
                   }`}
                 >
                   {item.label}
@@ -40,14 +55,23 @@ export default function Navbar({ user, currentPath, onNavigate, onLogout }) {
           </nav>
         </div>
 
-        <div className="flex items-center gap-3 ml-auto">
-          <span className="text-sm font-medium text-[#524B42] truncate max-w-[140px]">
-            {user?.name}
-          </span>
+        <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="h-8 w-8 rounded-full bg-gradient-to-br from-[#ff6b4a] to-[#e8502f] text-white text-xs font-bold flex items-center justify-center shadow-xs"
+            >
+              {getInitials(user?.name)}
+            </span>
+            <span className="text-sm font-semibold text-[#0d2622] truncate max-w-[130px] sm:max-w-[180px]">
+              {user?.name}
+            </span>
+          </div>
+
           <button
             type="button"
             onClick={onLogout}
-            className="min-h-[40px] px-3.5 rounded-lg border border-[#D4C7B4] text-sm font-semibold text-[#1C1A17] hover:bg-[#FAF6EF] cursor-pointer"
+            className="hidden md:inline-flex items-center min-h-[40px] px-3.5 rounded-xl bg-white border border-[#d9ece4] text-sm font-semibold text-[#0d2622] hover:border-[#0f766e] hover:text-[#0f766e] transition-colors cursor-pointer"
           >
             Logout
           </button>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Logo from "../components/Logo";
 import { useAuth } from "../lib/auth";
 
 export default function LoginPage({ onNavigate, notice }) {
@@ -26,93 +27,129 @@ export default function LoginPage({ onNavigate, notice }) {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md bg-white border border-[#E5DED3] rounded-2xl p-6 sm:p-8">
-        <div className="mb-6">
-          <p className="font-display text-lg font-extrabold tracking-tight text-[#1C1A17]">
-            Stage<span className="text-[#C85A32]">Pass</span>
-          </p>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-[#1C1A17] mt-3">
-            Sign in to book tickets
-          </h1>
-          <p className="text-sm text-[#524B42] mt-1">
-            Access upcoming events and manage your bookings.
-          </p>
-        </div>
+    <main className="min-h-screen flex items-center justify-center px-4 py-8 sm:py-12">
+      <div className="w-full max-w-[1020px] bg-white border border-[#d9ece4] rounded-[28px] overflow-hidden grid grid-cols-1 md:grid-cols-2 shadow-[0_24px_46px_-16px_rgba(6,60,52,0.28)]">
+        {/* Left Brand Panel */}
+        <section className="relative art-concert p-8 sm:p-10 text-white flex flex-col justify-between min-h-[280px] md:min-h-[540px] overflow-hidden">
+          <div aria-hidden="true" className="stage-beam stage-beam-a" />
+          <div aria-hidden="true" className="stage-beam stage-beam-b" />
+          <div aria-hidden="true" className="art-veil absolute inset-0" />
 
-        {notice && (
-          <p className="mb-4 rounded-xl bg-[#E5F2EA] border border-[#BBDAC6] px-3.5 py-2.5 text-sm text-[#164A2D]">
-            {notice}
-          </p>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label
-              htmlFor="login-email"
-              className="block text-sm font-semibold text-[#1C1A17] mb-1.5"
-            >
-              Email
-            </label>
-            <input
-              id="login-email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="w-full min-h-[44px] rounded-xl border border-[#D4C7B4] bg-[#FAF6EF] px-3.5 text-sm text-[#1C1A17] focus:outline-none focus:border-[#C85A32]"
-            />
+          <div className="relative z-10">
+            <Logo dark size="lg" />
           </div>
 
-          <div>
-            <label
-              htmlFor="login-password"
-              className="block text-sm font-semibold text-[#1C1A17] mb-1.5"
-            >
-              Password
-            </label>
-            <input
-              id="login-password"
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              className="w-full min-h-[44px] rounded-xl border border-[#D4C7B4] bg-[#FAF6EF] px-3.5 text-sm text-[#1C1A17] focus:outline-none focus:border-[#C85A32]"
-            />
+          <div className="relative z-10 my-8 space-y-4">
+            <h1 className="text-3xl sm:text-[40px] font-extrabold leading-[1.08] tracking-tight">
+              Your seat is waiting.
+            </h1>
+            <p className="text-sm sm:text-base text-white/85 leading-relaxed max-w-md">
+              Concerts, conferences, derby days and opening nights — booked in
+              under a minute, no queues, no chaos.
+            </p>
           </div>
 
-          {error && (
-            <p
-              role="alert"
-              className="rounded-xl bg-[#FCEAE6] border border-[#F2C3B8] px-3.5 py-2.5 text-sm text-[#8F2A14]"
-            >
-              {error}
+          <div className="relative z-10 grid grid-cols-3 gap-3 pt-4 border-t border-white/20 text-xs">
+            <div>
+              <p className="font-bold text-sm text-white">4 Categories</p>
+              <p className="text-white/75">Curated live</p>
+            </div>
+            <div>
+              <p className="font-bold text-sm text-white">Live seat counts</p>
+              <p className="text-white/75">Atomic locking</p>
+            </div>
+            <div>
+              <p className="font-bold text-sm text-white">60s To book</p>
+              <p className="text-white/75">Instant pass</p>
+            </div>
+          </div>
+        </section>
+
+        {/* Right Form Panel */}
+        <section className="p-6 sm:p-10 flex flex-col justify-center">
+          <div className="mb-6">
+            <h2 className="text-2xl font-extrabold tracking-tight text-[#0d2622]">
+              Sign in to StagePass
+            </h2>
+            <p className="text-sm text-[#5f7a73] mt-1">
+              Access upcoming events and manage your tickets.
+            </p>
+          </div>
+
+          {notice && (
+            <p className="mb-4 rounded-[14px] bg-[#dcf2ec] border border-[#0f766e]/25 px-4 py-3 text-sm font-medium text-[#115e59]">
+              {notice}
             </p>
           )}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full min-h-[44px] rounded-xl bg-[#C85A32] hover:bg-[#B24C27] text-white text-sm font-semibold disabled:bg-[#E5DED3] disabled:text-[#4B443B] cursor-pointer"
-          >
-            {submitting ? "Signing in..." : "Sign in"}
-          </button>
-        </form>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label
+                htmlFor="login-email"
+                className="block text-sm font-semibold text-[#0d2622] mb-1.5"
+              >
+                Email
+              </label>
+              <input
+                id="login-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full h-[52px] rounded-[14px] border border-[#d9ece4] bg-[#f3faf7] px-4 text-sm text-[#0d2622] focus:outline-none focus:border-[#0f766e] focus:ring-2 focus:ring-[#0f766e]/20"
+              />
+            </div>
 
-        <p className="mt-5 text-center text-sm text-[#524B42]">
-          New here?{" "}
-          <button
-            type="button"
-            onClick={() => onNavigate("/register")}
-            className="font-semibold text-[#B24C27] hover:underline cursor-pointer"
-          >
-            Create an account
-          </button>
-        </p>
+            <div>
+              <label
+                htmlFor="login-password"
+                className="block text-sm font-semibold text-[#0d2622] mb-1.5"
+              >
+                Password
+              </label>
+              <input
+                id="login-password"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                className="w-full h-[52px] rounded-[14px] border border-[#d9ece4] bg-[#f3faf7] px-4 text-sm text-[#0d2622] focus:outline-none focus:border-[#0f766e] focus:ring-2 focus:ring-[#0f766e]/20"
+              />
+            </div>
+
+            {error && (
+              <p
+                role="alert"
+                className="rounded-[14px] bg-[#ffe9e2] border border-[#b3261e]/25 px-4 py-3 text-sm text-[#b3261e]"
+              >
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full h-[54px] rounded-[14px] bg-[#ff6b4a] hover:bg-[#e8502f] text-white text-sm font-bold transition-colors disabled:bg-[#d9ece4] disabled:text-[#33524c] cursor-pointer"
+            >
+              {submitting ? "Signing in..." : "Sign in"}
+            </button>
+          </form>
+
+          <p className="mt-6 text-center text-sm text-[#5f7a73]">
+            New here?{" "}
+            <button
+              type="button"
+              onClick={() => onNavigate("/register")}
+              className="font-semibold text-[#e8502f] hover:underline cursor-pointer"
+            >
+              Create an account
+            </button>
+          </p>
+        </section>
       </div>
     </main>
   );

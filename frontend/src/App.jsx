@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import BottomNav from "./components/BottomNav";
 import Navbar from "./components/Navbar";
+import SkylineFooter from "./components/SkylineFooter";
 import { AuthProvider, useAuth } from "./lib/auth";
 import AdminPage from "./pages/AdminPage";
 import EventsPage from "./pages/EventsPage";
@@ -52,7 +54,7 @@ function AppShell() {
   if (loading) {
     return (
       <main className="min-h-screen flex items-center justify-center p-6">
-        <p className="text-sm font-medium text-[#524B42]">
+        <p className="text-sm font-medium text-[#33524c]">
           Restoring your session...
         </p>
       </main>
@@ -85,25 +87,36 @@ function AppShell() {
     );
   }
 
+  const handleLogout = () => {
+    logout();
+    setLoginNotice("");
+    navigate("/login", { replace: true });
+  };
+
   return (
-    <div className="min-h-screen overflow-x-hidden">
+    <div className="min-h-screen flex flex-col overflow-x-hidden">
       <Navbar
         user={user}
         currentPath={path}
         onNavigate={(next) => navigate(next)}
-        onLogout={() => {
-          logout();
-          setLoginNotice("");
-          navigate("/login", { replace: true });
-        }}
+        onLogout={handleLogout}
       />
-      {path === "/bookings" ? (
-        <MyBookingsPage onNavigate={(next) => navigate(next)} />
-      ) : path === "/admin" && user?.is_admin ? (
-        <AdminPage />
-      ) : (
-        <EventsPage />
-      )}
+      <div className="flex-1">
+        {path === "/bookings" ? (
+          <MyBookingsPage onNavigate={(next) => navigate(next)} />
+        ) : path === "/admin" && user?.is_admin ? (
+          <AdminPage />
+        ) : (
+          <EventsPage />
+        )}
+      </div>
+      <SkylineFooter />
+      <BottomNav
+        user={user}
+        currentPath={path}
+        onNavigate={(next) => navigate(next)}
+        onLogout={handleLogout}
+      />
     </div>
   );
 }
