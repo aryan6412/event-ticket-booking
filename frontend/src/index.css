@@ -88,28 +88,44 @@
 
 .ticket-perforation-y {
   position: relative;
+  border-top: 2px dashed var(--line);
+}
+
+.ticket-perforation-y::before,
+.ticket-perforation-y::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background-color: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.ticket-perforation-y::before {
+  left: -10px;
+}
+
+.ticket-perforation-y::after {
+  right: -10px;
 }
 
 @media (min-width: 768px) {
   .ticket-perforation-y {
+    border-top: 0;
     border-left: 2px dashed var(--line);
-  }
-  .ticket-perforation-y::before,
-  .ticket-perforation-y::after {
-    content: "";
-    position: absolute;
-    left: -10px;
-    width: 18px;
-    height: 18px;
-    border-radius: 9999px;
-    background-color: var(--bg);
-    border: 1px solid var(--line);
   }
   .ticket-perforation-y::before {
     top: -10px;
+    left: -10px;
+    right: auto;
   }
   .ticket-perforation-y::after {
+    top: auto;
     bottom: -10px;
+    left: -10px;
+    right: auto;
   }
 }
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import CategoryArtwork from "../components/CategoryArtwork";
 import {
   addEventSeats,
   createEvent,
@@ -20,6 +21,13 @@ const EMPTY_FORM = {
 
 const CATEGORIES = ["concert", "conference", "sports", "theatre"];
 
+const CATEGORY_BADGE_MAP = {
+  concert: "bg-[#dcf2ec] text-[#115e59]",
+  conference: "bg-[#fef3c7] text-[#92400e]",
+  sports: "bg-[#dcfce7] text-[#166534]",
+  theatre: "bg-[#e0f2fe] text-[#075985]",
+};
+
 function toLocalInputValue(isoString) {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) {
@@ -39,6 +47,17 @@ function formatTableDate(isoString) {
   return date.toLocaleString(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
+  });
+}
+
+function formatShortDate(isoString) {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
   });
 }
 
@@ -191,14 +210,25 @@ export default function AdminPage() {
     }
   }
 
+  const totalSeats = events.reduce(
+    (sum, evt) => sum + Number(evt.seats_available || 0),
+    0
+  );
+  const nextEvent = events[0] || null;
+  const avgTicket =
+    events.length > 0
+      ? events.reduce((sum, evt) => sum + Number(evt.ticket_price || 0), 0) /
+        events.length
+      : 0;
+
   return (
-    <main className="max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-6">
+    <main className="max-w-6xl mx-auto px-4 py-6 sm:py-8 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1C1A17]">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0d2622]">
             Admin — Manage Events
           </h1>
-          <p className="text-sm text-[#524B42] mt-1">
+          <p className="text-sm text-[#5f7a73] mt-1">
             Create, edit, restock seats, or remove unbooked events.
           </p>
         </div>
@@ -206,14 +236,58 @@ export default function AdminPage() {
         <button
           type="button"
           onClick={showForm ? () => setShowForm(false) : openCreateForm}
-          className="min-h-[44px] px-4 rounded-xl bg-[#C85A32] hover:bg-[#B24C27] text-white text-sm font-semibold cursor-pointer"
+          className="min-h-[44px] px-5 rounded-xl bg-[#ff6b4a] hover:bg-[#e8502f] text-white text-sm font-bold cursor-pointer transition-colors"
         >
           {showForm ? "Close form" : "+ Add event"}
         </button>
       </div>
 
+      {/* Stat Row */}
+      <section
+        aria-label="Event summary statistics"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+      >
+        <div className="bg-white border border-[#d9ece4] rounded-[18px] p-4 shadow-[0_10px_30px_-12px_rgba(6,60,52,0.12)]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#5f7a73]">
+            Total events
+          </p>
+          <p className="font-mono-num text-2xl font-extrabold text-[#0d2622] mt-1">
+            {events.length}
+          </p>
+        </div>
+
+        <div className="bg-white border border-[#d9ece4] rounded-[18px] p-4 shadow-[0_10px_30px_-12px_rgba(6,60,52,0.12)]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#5f7a73]">
+            Seats available
+          </p>
+          <p className="font-mono-num text-2xl font-extrabold text-[#0f766e] mt-1">
+            {totalSeats}
+          </p>
+        </div>
+
+        <div className="bg-white border border-[#d9ece4] rounded-[18px] p-4 shadow-[0_10px_30px_-12px_rgba(6,60,52,0.12)]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#5f7a73]">
+            Next event
+          </p>
+          <p className="text-sm font-bold text-[#0d2622] mt-1.5 truncate">
+            {nextEvent
+              ? `${formatShortDate(nextEvent.starts_at)} · ${nextEvent.name}`
+              : "None"}
+          </p>
+        </div>
+
+        <div className="bg-white border border-[#d9ece4] rounded-[18px] p-4 shadow-[0_10px_30px_-12px_rgba(6,60,52,0.12)]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#5f7a73]">
+            Avg. ticket
+          </p>
+          <p className="font-mono-num text-2xl font-extrabold text-[#0d2622] mt-1">
+            ₹{formatMoney(avgTicket)}
+          </p>
+        </div>
+      </section>
+
       {pageNotice && (
-        <p className="rounded-xl bg-[#E5F2EA] border border-[#BBDAC6] px-4 py-3 text-sm text-[#164A2D]">
+        <p className="rounded-[14px] bg-[#dcf2ec] border border-[#0f766e]/25 px-4 py-3 text-sm font-medium text-[#115e59]">
           {pageNotice}
         </p>
       )}
@@ -221,15 +295,15 @@ export default function AdminPage() {
       {pageError && (
         <p
           role="alert"
-          className="rounded-xl bg-[#FCEAE6] border border-[#F2C3B8] px-4 py-3 text-sm text-[#8F2A14]"
+          className="rounded-[14px] bg-[#ffe9e2] border border-[#b3261e]/25 px-4 py-3 text-sm text-[#b3261e]"
         >
           {pageError}
         </p>
       )}
 
       {showForm && (
-        <section className="bg-white border border-[#E5DED3] rounded-2xl p-5 space-y-4">
-          <h2 className="font-display text-lg font-bold text-[#1C1A17]">
+        <section className="bg-white border border-[#d9ece4] rounded-[18px] p-5 sm:p-6 space-y-4 shadow-[0_10px_30px_-12px_rgba(6,60,52,0.18)]">
+          <h2 className="text-lg font-extrabold text-[#0d2622]">
             {editingId ? "Edit event" : "Create new event"}
           </h2>
 
@@ -238,7 +312,7 @@ export default function AdminPage() {
               <div>
                 <label
                   htmlFor="evt-code"
-                  className="block text-xs font-semibold text-[#524B42] mb-1"
+                  className="block text-xs font-bold text-[#33524c] mb-1.5"
                 >
                   Event code
                 </label>
@@ -251,14 +325,14 @@ export default function AdminPage() {
                     setForm((prev) => ({ ...prev, event_code: e.target.value }))
                   }
                   placeholder="EVT-CONCERT-002"
-                  className="w-full min-h-[42px] rounded-xl border border-[#D4C7B4] bg-[#FAF6EF] px-3 text-sm"
+                  className="w-full min-h-[44px] rounded-[14px] border border-[#d9ece4] bg-[#f3faf7] px-3.5 text-sm text-[#0d2622] focus:outline-none focus:border-[#0f766e]"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="evt-name"
-                  className="block text-xs font-semibold text-[#524B42] mb-1"
+                  className="block text-xs font-bold text-[#33524c] mb-1.5"
                 >
                   Name
                 </label>
@@ -271,14 +345,14 @@ export default function AdminPage() {
                     setForm((prev) => ({ ...prev, name: e.target.value }))
                   }
                   placeholder="Acoustic Night"
-                  className="w-full min-h-[42px] rounded-xl border border-[#D4C7B4] bg-[#FAF6EF] px-3 text-sm"
+                  className="w-full min-h-[44px] rounded-[14px] border border-[#d9ece4] bg-[#f3faf7] px-3.5 text-sm text-[#0d2622] focus:outline-none focus:border-[#0f766e]"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="evt-venue"
-                  className="block text-xs font-semibold text-[#524B42] mb-1"
+                  className="block text-xs font-bold text-[#33524c] mb-1.5"
                 >
                   Venue
                 </label>
@@ -291,14 +365,14 @@ export default function AdminPage() {
                     setForm((prev) => ({ ...prev, venue: e.target.value }))
                   }
                   placeholder="City Amphitheatre"
-                  className="w-full min-h-[42px] rounded-xl border border-[#D4C7B4] bg-[#FAF6EF] px-3 text-sm"
+                  className="w-full min-h-[44px] rounded-[14px] border border-[#d9ece4] bg-[#f3faf7] px-3.5 text-sm text-[#0d2622] focus:outline-none focus:border-[#0f766e]"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="evt-category"
-                  className="block text-xs font-semibold text-[#524B42] mb-1"
+                  className="block text-xs font-bold text-[#33524c] mb-1.5"
                 >
                   Category
                 </label>
@@ -308,7 +382,7 @@ export default function AdminPage() {
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, category: e.target.value }))
                   }
-                  className="w-full min-h-[42px] rounded-xl border border-[#D4C7B4] bg-[#FAF6EF] px-3 text-sm capitalize"
+                  className="w-full min-h-[44px] rounded-[14px] border border-[#d9ece4] bg-[#f3faf7] px-3.5 text-sm capitalize text-[#0d2622] focus:outline-none focus:border-[#0f766e]"
                 >
                   {CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -321,7 +395,7 @@ export default function AdminPage() {
               <div>
                 <label
                   htmlFor="evt-starts"
-                  className="block text-xs font-semibold text-[#524B42] mb-1"
+                  className="block text-xs font-bold text-[#33524c] mb-1.5"
                 >
                   Starts at
                 </label>
@@ -333,7 +407,7 @@ export default function AdminPage() {
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, starts_at: e.target.value }))
                   }
-                  className="w-full min-h-[42px] rounded-xl border border-[#D4C7B4] bg-[#FAF6EF] px-3 text-sm"
+                  className="w-full min-h-[44px] rounded-[14px] border border-[#d9ece4] bg-[#f3faf7] px-3.5 text-sm text-[#0d2622] focus:outline-none focus:border-[#0f766e]"
                 />
               </div>
 
@@ -341,7 +415,7 @@ export default function AdminPage() {
                 <div>
                   <label
                     htmlFor="evt-price"
-                    className="block text-xs font-semibold text-[#524B42] mb-1"
+                    className="block text-xs font-bold text-[#33524c] mb-1.5"
                   >
                     Price (₹)
                   </label>
@@ -359,14 +433,14 @@ export default function AdminPage() {
                       }))
                     }
                     placeholder="49.00"
-                    className="w-full min-h-[42px] rounded-xl border border-[#D4C7B4] bg-[#FAF6EF] px-3 text-sm"
+                    className="w-full min-h-[44px] rounded-[14px] border border-[#d9ece4] bg-[#f3faf7] px-3.5 text-sm text-[#0d2622] focus:outline-none focus:border-[#0f766e]"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="evt-seats"
-                    className="block text-xs font-semibold text-[#524B42] mb-1"
+                    className="block text-xs font-bold text-[#33524c] mb-1.5"
                   >
                     Seats
                   </label>
@@ -384,7 +458,7 @@ export default function AdminPage() {
                       }))
                     }
                     placeholder="100"
-                    className="w-full min-h-[42px] rounded-xl border border-[#D4C7B4] bg-[#FAF6EF] px-3 text-sm"
+                    className="w-full min-h-[44px] rounded-[14px] border border-[#d9ece4] bg-[#f3faf7] px-3.5 text-sm text-[#0d2622] focus:outline-none focus:border-[#0f766e]"
                   />
                 </div>
               </div>
@@ -393,7 +467,7 @@ export default function AdminPage() {
             {formError && (
               <p
                 role="alert"
-                className="rounded-xl bg-[#FCEAE6] border border-[#F2C3B8] px-3.5 py-2.5 text-sm text-[#8F2A14]"
+                className="rounded-[14px] bg-[#ffe9e2] border border-[#b3261e]/25 px-3.5 py-2.5 text-sm text-[#b3261e]"
               >
                 {formError}
               </p>
@@ -403,7 +477,7 @@ export default function AdminPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="min-h-[42px] px-5 rounded-xl bg-[#1C1A17] hover:bg-[#332F2A] text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
+                className="min-h-[44px] px-5 rounded-xl bg-[#ff6b4a] hover:bg-[#e8502f] text-white text-sm font-bold disabled:opacity-60 cursor-pointer"
               >
                 {saving
                   ? "Saving..."
@@ -417,7 +491,7 @@ export default function AdminPage() {
                   setShowForm(false);
                   setEditingId(null);
                 }}
-                className="min-h-[42px] px-4 rounded-xl border border-[#D4C7B4] text-sm font-semibold text-[#1C1A17] hover:bg-[#FAF6EF] cursor-pointer"
+                className="min-h-[44px] px-4 rounded-xl bg-white border border-[#d9ece4] text-sm font-semibold text-[#0d2622] hover:border-[#0f766e] cursor-pointer"
               >
                 Cancel
               </button>
@@ -427,138 +501,165 @@ export default function AdminPage() {
       )}
 
       {/* Dense Admin Table */}
-      <section className="bg-white border border-[#E5DED3] rounded-2xl overflow-hidden">
+      <section className="bg-white border border-[#d9ece4] rounded-[18px] overflow-hidden shadow-[0_10px_30px_-12px_rgba(6,60,52,0.16)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-[#F5EFE5] border-b border-[#E5DED3] text-xs uppercase tracking-wider text-[#524B42]">
-                <th className="py-3 px-4 font-semibold">Code</th>
-                <th className="py-3 px-4 font-semibold">Event</th>
-                <th className="py-3 px-4 font-semibold">Category</th>
-                <th className="py-3 px-4 font-semibold">Starts</th>
-                <th className="py-3 px-4 font-semibold text-right">Price</th>
-                <th className="py-3 px-4 font-semibold text-right">Seats</th>
-                <th className="py-3 px-4 font-semibold text-right">Actions</th>
+              <tr className="bg-[#f3faf7] border-b border-[#d9ece4] text-[11px] uppercase tracking-wider text-[#5f7a73]">
+                <th className="py-3.5 px-4 font-bold">Event</th>
+                <th className="py-3.5 px-4 font-bold">Code</th>
+                <th className="py-3.5 px-4 font-bold">Category</th>
+                <th className="py-3.5 px-4 font-bold">Starts</th>
+                <th className="py-3.5 px-4 font-bold text-right">Price</th>
+                <th className="py-3.5 px-4 font-bold text-right">Seats</th>
+                <th className="py-3.5 px-4 font-bold text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFE9DF]">
+            <tbody className="divide-y divide-[#d9ece4]/65">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-8 px-4 text-center text-[#524B42]">
+                  <td
+                    colSpan={7}
+                    className="py-8 px-4 text-center text-[#5f7a73]"
+                  >
                     Loading events...
                   </td>
                 </tr>
               ) : events.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 px-4 text-center text-[#524B42]">
+                  <td
+                    colSpan={7}
+                    className="py-8 px-4 text-center text-[#5f7a73]"
+                  >
                     No upcoming events found.
                   </td>
                 </tr>
               ) : (
-                events.map((evt) => (
-                  <tr key={evt.id} className="hover:bg-[#FAF6EF]/60">
-                    <td className="py-3 px-4 font-mono-num text-xs font-semibold text-[#524B42] whitespace-nowrap">
-                      {evt.event_code}
-                    </td>
-                    <td className="py-3 px-4 min-w-[180px]">
-                      <div className="font-semibold text-[#1C1A17]">
-                        {evt.name}
-                      </div>
-                      <div className="text-xs text-[#6B6257]">{evt.venue}</div>
-                    </td>
-                    <td className="py-3 px-4 capitalize text-[#524B42] whitespace-nowrap">
-                      {evt.category}
-                    </td>
-                    <td className="py-3 px-4 text-xs text-[#524B42] whitespace-nowrap">
-                      {formatTableDate(evt.starts_at)}
-                    </td>
-                    <td className="py-3 px-4 font-mono-num text-right font-semibold whitespace-nowrap">
-                      ₹{formatMoney(evt.ticket_price)}
-                    </td>
-                    <td className="py-3 px-4 font-mono-num text-right font-semibold whitespace-nowrap">
-                      {evt.seats_available}
-                    </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center justify-end gap-1.5">
-                        {seatTargetId === evt.id ? (
-                          <span className="inline-flex items-center gap-1">
-                            <input
-                              type="number"
-                              min="1"
-                              step="1"
-                              aria-label={`Seats to add for ${evt.event_code}`}
-                              value={seatAmount}
-                              onChange={(e) => setSeatAmount(e.target.value)}
-                              className="w-16 min-h-[34px] rounded-lg border border-[#D4C7B4] bg-[#FAF6EF] px-2 text-xs font-mono-num"
-                            />
-                            <button
-                              type="button"
-                              disabled={addingSeats}
-                              onClick={() => handleAddSeats(evt.id)}
-                              className="min-h-[34px] px-2.5 rounded-lg bg-[#1C1A17] text-white text-xs font-semibold cursor-pointer"
-                            >
-                              Add
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setSeatTargetId(null)}
-                              className="min-h-[34px] px-2 rounded-lg border border-[#D4C7B4] text-xs cursor-pointer"
-                            >
-                              ✕
-                            </button>
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSeatTargetId(evt.id);
-                              setSeatAmount("25");
-                            }}
-                            className="min-h-[34px] px-2.5 rounded-lg border border-[#D4C7B4] text-xs font-semibold text-[#1C1A17] hover:bg-[#FAF6EF] cursor-pointer"
-                          >
-                            + Seats
-                          </button>
-                        )}
+                events.map((evt) => {
+                  const badgeClass =
+                    CATEGORY_BADGE_MAP[String(evt.category || "").toLowerCase()] ||
+                    "bg-[#dcf2ec] text-[#115e59]";
 
-                        <button
-                          type="button"
-                          onClick={() => openEditForm(evt)}
-                          className="min-h-[34px] px-2.5 rounded-lg border border-[#D4C7B4] text-xs font-semibold text-[#1C1A17] hover:bg-[#FAF6EF] cursor-pointer"
+                  return (
+                    <tr key={evt.id} className="hover:bg-[#f3faf7]/65">
+                      <td className="py-3 px-4 min-w-[230px]">
+                        <div className="flex items-center gap-3">
+                          <CategoryArtwork
+                            category={evt.category}
+                            glyphSize="thumb"
+                            className="w-[52px] h-[52px] rounded-xl shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-bold text-[#0d2622] truncate">
+                              {evt.name}
+                            </div>
+                            <div className="text-xs text-[#5f7a73] truncate">
+                              {evt.venue}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 font-mono-num text-xs font-bold text-[#5f7a73] whitespace-nowrap">
+                        {evt.event_code}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold capitalize ${badgeClass}`}
                         >
-                          Edit
-                        </button>
+                          {evt.category}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-xs text-[#33524c] whitespace-nowrap">
+                        {formatTableDate(evt.starts_at)}
+                      </td>
+                      <td className="py-3 px-4 font-mono-num text-right font-bold text-[#0d2622] whitespace-nowrap">
+                        ₹{formatMoney(evt.ticket_price)}
+                      </td>
+                      <td className="py-3 px-4 font-mono-num text-right font-bold text-[#0d2622] whitespace-nowrap">
+                        {evt.seats_available}
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {seatTargetId === evt.id ? (
+                            <span className="inline-flex items-center gap-1">
+                              <input
+                                type="number"
+                                min="1"
+                                step="1"
+                                aria-label={`Seats to add for ${evt.event_code}`}
+                                value={seatAmount}
+                                onChange={(e) => setSeatAmount(e.target.value)}
+                                className="w-16 min-h-[34px] rounded-lg border border-[#d9ece4] bg-[#f3faf7] px-2 text-xs font-mono-num"
+                              />
+                              <button
+                                type="button"
+                                disabled={addingSeats}
+                                onClick={() => handleAddSeats(evt.id)}
+                                className="min-h-[34px] px-2.5 rounded-lg bg-[#0f766e] text-white text-xs font-bold cursor-pointer"
+                              >
+                                Add
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSeatTargetId(null)}
+                                className="min-h-[34px] px-2 rounded-lg border border-[#d9ece4] text-xs cursor-pointer"
+                              >
+                                ✕
+                              </button>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSeatTargetId(evt.id);
+                                setSeatAmount("25");
+                              }}
+                              className="min-h-[34px] px-2.5 rounded-lg bg-white border border-[#d9ece4] text-xs font-semibold text-[#0d2622] hover:border-[#0f766e] cursor-pointer"
+                            >
+                              + Seats
+                            </button>
+                          )}
 
-                        {deleteTargetId === evt.id ? (
-                          <span className="inline-flex items-center gap-1">
-                            <button
-                              type="button"
-                              disabled={deletingId === evt.id}
-                              onClick={() => handleDelete(evt.id)}
-                              className="min-h-[34px] px-2.5 rounded-lg bg-[#B3261E] text-white text-xs font-semibold cursor-pointer"
-                            >
-                              Confirm
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDeleteTargetId(null)}
-                              className="min-h-[34px] px-2 rounded-lg border border-[#D4C7B4] text-xs cursor-pointer"
-                            >
-                              Cancel
-                            </button>
-                          </span>
-                        ) : (
                           <button
                             type="button"
-                            onClick={() => setDeleteTargetId(evt.id)}
-                            className="min-h-[34px] px-2.5 rounded-lg border border-[#F2C3B8] text-xs font-semibold text-[#8F2A14] hover:bg-[#FCEAE6] cursor-pointer"
+                            onClick={() => openEditForm(evt)}
+                            className="min-h-[34px] px-2.5 rounded-lg bg-white border border-[#d9ece4] text-xs font-semibold text-[#0d2622] hover:border-[#0f766e] cursor-pointer"
                           >
-                            Delete
+                            Edit
                           </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
+
+                          {deleteTargetId === evt.id ? (
+                            <span className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={deletingId === evt.id}
+                                onClick={() => handleDelete(evt.id)}
+                                className="min-h-[34px] px-2.5 rounded-lg bg-[#b3261e] text-white text-xs font-bold cursor-pointer"
+                              >
+                                Confirm
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTargetId(null)}
+                                className="min-h-[34px] px-2 rounded-lg border border-[#d9ece4] text-xs cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTargetId(evt.id)}
+                              className="min-h-[34px] px-2.5 rounded-lg bg-white border border-[#b3261e]/35 text-xs font-semibold text-[#b3261e] hover:bg-[#ffe9e2] cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
