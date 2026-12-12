@@ -1,7 +1,14 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    StrictInt,
+    field_validator,
+)
 
 
 def _strip_non_empty(value: str, field_name: str) -> str:
@@ -113,3 +120,24 @@ class EventResponse(EventBase):
     id: int
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class BookingCreateRequest(BaseModel):
+    tickets: StrictInt = Field(ge=1)
+
+
+class BookingResponse(BaseModel):
+    id: int
+    user_id: int
+    event_id: int
+    tickets: int
+    total_price: Decimal
+    booked_at: datetime
+    status: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class BookingCreateResponse(BaseModel):
+    booking: BookingResponse
+    remaining_seats: int
