@@ -4,9 +4,10 @@ Full-stack Event Ticket Booking System built for the Incubyte TDD assessment usi
 
 ## Live demo
 
-Live demo: (link added after deployment)
+- **URL:** https://event-ticket-booking-pv6d4zwhv-aryan6412s-projects.vercel.app/
+- **Demo Admin Login:** `admin@example.com` / `Admin@123` *(or register a regular user account on `/register`)*
 
-> Note: The hosted demo runs on Vercel with an ephemeral SQLite database in `/tmp` seeded on cold start; demo registrations, events, and bookings reset when the serverless instance sleeps.
+> Note: The hosted Vercel demo uses an ephemeral SQLite database in `/tmp` seeded automatically on cold start; any new registrations, events, or bookings reset when the serverless instance sleeps.
 
 ## Features
 
