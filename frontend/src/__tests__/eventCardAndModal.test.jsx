@@ -16,18 +16,21 @@ const futureEvent = {
 };
 
 describe("EventCard", () => {
-  it("shows low-seat warning and enabled Book button for upcoming available event", () => {
+  it("shows Selling fast threshold, barcode, and enabled Book button", () => {
     render(<EventCard event={futureEvent} onBook={vi.fn()} />);
 
     expect(screen.getByText("Indie Echoes")).toBeInTheDocument();
-    expect(screen.getByText("Only 3 left")).toBeInTheDocument();
+    expect(screen.getByText(/Selling fast/i)).toBeInTheDocument();
     expect(screen.getByText("₹50.00")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Ticket barcode for EVT-1")
+    ).toBeInTheDocument();
 
-    const btn = screen.getByRole("button", { name: /book/i });
+    const btn = screen.getByRole("button", { name: /^book$/i });
     expect(btn).toBeEnabled();
   });
 
-  it("disables Book button with Sold out reason when seats_available is 0", () => {
+  it("shows House full and disables Book button with Sold out when seats_available is 0", () => {
     render(
       <EventCard
         event={{ ...futureEvent, seats_available: 0 }}
@@ -35,6 +38,7 @@ describe("EventCard", () => {
       />
     );
 
+    expect(screen.getByText("House full")).toBeInTheDocument();
     const btn = screen.getByRole("button", { name: /sold out/i });
     expect(btn).toBeDisabled();
   });
@@ -78,7 +82,7 @@ describe("BookingModal", () => {
     expect(plusBtn).toBeDisabled();
   });
 
-  it("locks Confirm button while booking request is in flight", async () => {
+  it("locks Confirm button while in flight and shows BOOKED stamp + Booked button on success", async () => {
     const user = userEvent.setup();
     let resolveBook;
     const onBook = vi.fn(
@@ -109,6 +113,9 @@ describe("BookingModal", () => {
       },
       remaining_seats: 2,
     });
-    expect(await screen.findByText("Booking confirmed")).toBeInTheDocument();
+    expect(await screen.findByText("BOOKED")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /booked ✓/i })
+    ).toBeInTheDocument();
   });
 });
